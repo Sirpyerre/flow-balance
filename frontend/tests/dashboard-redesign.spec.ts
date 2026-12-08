@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { selectReportMonth } from './helpers/select-report-month';
+import { createAccount } from './helpers/account-mail';
 
 test('matches dashboard figures, opens project capture and paginates history', async ({ page, baseURL }) => {
   await page.goto('/register');
@@ -8,7 +9,7 @@ test('matches dashboard figures, opens project capture and paginates history', a
   await page.getByLabel('Correo electrónico').fill(`dashboard-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('Dashboard-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Dashboard-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await expect(page.getByRole('link', { name: 'Crear mi primer proyecto' })).toBeVisible();
   await page.getByRole('button', { name: 'Registrar cobro' }).click();
   await expect(page).toHaveURL(/projects\/new/);

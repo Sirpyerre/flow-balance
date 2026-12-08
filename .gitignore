@@ -67,3 +67,6 @@ frontend/test-results/
 
 # Visual validation captures are regenerated, not versioned
 docs/validation/screens/
+
+# Correos escritos por el transporte de archivos (desarrollo y pruebas)
+data/mail/

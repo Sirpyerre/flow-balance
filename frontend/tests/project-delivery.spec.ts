@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { createAccount } from './helpers/account-mail';
 
 test('edits project delivery independently of collection status', async ({ page, baseURL }) => {
   await page.goto('/register');
@@ -7,7 +8,7 @@ test('edits project delivery independently of collection status', async ({ page,
   await page.getByLabel('Correo electrónico').fill(`delivery-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('Delivery-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Delivery-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await expect(page.getByRole('heading', { name: 'Tablero' })).toBeVisible();
 
   async function write(path: string, data: object) {

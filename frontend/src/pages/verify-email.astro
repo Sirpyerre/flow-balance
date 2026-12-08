@@ -1,0 +1,16 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import VerifyEmail from '../components/VerifyEmail';
+---
+<AppLayout title="Confirmar correo" publicPage>
+  <SiteHeader slot="header" mode="account" />
+  <div class="auth-wrap">
+    <section class="auth-card" aria-labelledby="verify-email-title">
+      <h1 id="verify-email-title">Confirmar correo</h1>
+      <p class="auth-description">Estamos confirmando el correo de tu cuenta.</p>
+      <VerifyEmail client:load />
+      <p class="auth-footer">¿Necesitas ayuda? <a href="/login">Iniciar sesión</a></p>
+    </section>
+  </div>
+</AppLayout>

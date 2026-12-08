@@ -14,6 +14,18 @@
 .auth-footer { margin: 24px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
 .auth-footer a { font-weight: 500; text-decoration: none; }
 .auth-footer a:hover { text-decoration: underline; }
+.auth-aside { margin: 16px 0 0; text-align: center; font-size: 14px; }
+.auth-aside a { font-weight: 500; text-decoration: none; }
+.auth-aside a:hover { text-decoration: underline; }
+.auth-confirmation h2 { margin: 0 0 12px; font-size: 22px; line-height: 1.3; }
+.auth-confirmation h2:focus { outline: none; }
+.auth-confirmation p { margin: 0 0 16px; line-height: 1.5; }
+.auth-confirmation strong { overflow-wrap: anywhere; }
+.auth-hint { color: var(--muted); font-size: 14px; }
+.auth-action, .auth-resend .btn, .auth-confirmation form button[type=submit] { width: 100%; min-height: 52px; font-size: 16px; }
+.auth-resend { margin-top: 16px; }
+.auth-status { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+.auth-status:empty { display: none; }
 @media (max-width: 540px) {
   .auth-wrap { width: min(100%, 440px); margin-top: 40px; }
   .auth-card { padding: 24px; }

@@ -60,7 +60,7 @@ final class ConcurrentPaymentsTest extends TestCase
             }
         }
         if ($this->userId !== '' && $this->database !== null) {
-            foreach (['payments', 'projects', 'clients', 'server_sessions'] as $table) {
+            foreach (['payments', 'projects', 'clients', 'server_sessions', 'account_tokens'] as $table) {
                 $this->database->prepare("DELETE FROM {$table} WHERE user_id = ?")->execute([$this->userId]);
             }
             $this->database->prepare('DELETE FROM users WHERE id = ?')->execute([$this->userId]);
@@ -112,7 +112,7 @@ final class ConcurrentPaymentsTest extends TestCase
     private function account(int $projects): array
     {
         $registered = AppClient::boot()->register('Ana', $this->email(), 'Una contraseña exacta');
-        self::assertSame(201, $registered[0], json_encode($registered[1]));
+        self::assertSame(200, $registered[0], json_encode($registered[1]));
         $this->userId = $registered[1]['user']['id'];
         $client = (new CreateClient($this->database))->create($this->userId, 'Cliente');
         $ids = [];

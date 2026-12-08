@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { createAccount } from './helpers/account-mail';
 
 test('keeps theme, navigation, project drafts and history usable at 360 px', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
@@ -14,7 +15,7 @@ test('keeps theme, navigation, project drafts and history usable at 360 px', asy
   await page.getByLabel('Correo electrónico').fill(`usability-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('Usability-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Usability-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
 
   const navigation = page.getByRole('navigation', { name: 'Navegación privada' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');

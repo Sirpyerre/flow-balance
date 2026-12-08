@@ -8,7 +8,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Pins the whole API surface. The deployment change added GET /api/health and the admin panel added GET /api/admin/users and
- * /api/admin/metrics; every other path and
+ * /api/admin/metrics; email confirmation and password recovery added the four POST routes under /api/auth/email-verification
+ * and /api/auth/password-reset; every other path and
  * method existed before it. Adding, removing or renaming a route fails here until the list is changed on purpose.
  */
 final class RouteTableTest extends TestCase
@@ -31,8 +32,12 @@ final class RouteTableTest extends TestCase
         'PATCH   /api/clients/{id}',
         'PATCH   /api/payments/{id}',
         'PATCH   /api/projects/{id}',
+        'POST    /api/auth/email-verification',
+        'POST    /api/auth/email-verification/resend',
         'POST    /api/auth/login',
         'POST    /api/auth/logout',
+        'POST    /api/auth/password-reset',
+        'POST    /api/auth/password-reset/confirm',
         'POST    /api/auth/register',
         'POST    /api/clients',
         'POST    /api/payments',

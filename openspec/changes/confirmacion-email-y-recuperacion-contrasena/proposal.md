@@ -19,7 +19,7 @@ Hoy cualquiera puede registrarse en flow.monoforms.com con un correo que no le p
 - Al cambiar la contraseña: se confirman el correo, se cierran todas las sesiones de la cuenta, se invalidan los demás enlaces y se envía un aviso.
 - Correo transaccional con Mailjet (API v3.1, remitente `no-reply@monoforms.com`, nombre «Flow Balance», sin rastreo de clics ni aperturas), con textos en es-MX. Se envía después de confirmar la transacción y de entregar la respuesta.
 - Pantallas nuevas: `/verify-email`, `/forgot-password`, `/reset-password`; «Revisa tu correo» tras el registro; enlace «¿Olvidaste tu contraseña?» y reenvío desde `/login`.
-- Configuración: `MAILJET_API_KEY`, `MAILJET_API_SECRET`, `MAIL_TRANSPORT`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME`, solo en `shared/.env` del servidor. Sin ellas, solo las rutas que envían correo responden 503; el resto de la API sigue funcionando.
+- Configuración: `MAILJET_API_KEY`, `MAILJET_API_SECRET`, `MAIL_TRANSPORT`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` y, opcional, `MAIL_IP_HOURLY_LIMIT` (por omisión 10 en producción y 1000 en los demás entornos), solo en `shared/.env` del servidor. Sin ellas, solo las rutas que envían correo responden 503; el resto de la API sigue funcionando.
 
 Fuera de alcance: cambiar el correo de una cuenta, cambiar la contraseña desde la configuración con sesión abierta, borrar cuentas sin confirmar, CAPTCHA o protección anti-bots, plantillas de Mailjet, cola de correo persistente y reintentos, y la respuesta `duplicate_email` del registro, que ya revela si un correo tiene cuenta (se deja como está y se anota como deuda).
 

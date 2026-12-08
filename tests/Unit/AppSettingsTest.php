@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use FlowBalance\Shared\Configuration\AppSettings;
 use FlowBalance\Shared\Configuration\InvalidConfiguration;
+use FlowBalance\Shared\Mail\FileMailer;
+use FlowBalance\Shared\Mail\MailjetMailer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -118,5 +120,37 @@ final class AppSettingsTest extends TestCase
 
         self::assertSame(['10.0.0.1', '10.0.0.2'], $settings->trustedProxyPeers);
         self::assertSame('token', $settings->proxyToken);
+    }
+
+    private const MAILJET = ['MAILJET_API_KEY' => 'key', 'MAILJET_API_SECRET' => 'secret'];
+
+    public function testProductionSendsWithMailjetOnlyWhenItsKeysAreSet(): void
+    {
+        self::assertNull(AppSettings::fromEnvironment(self::PRODUCTION)->mailer());
+        self::assertNull(AppSettings::fromEnvironment([...self::PRODUCTION, 'MAILJET_API_KEY' => 'key'])->mailer());
+        self::assertNull(AppSettings::fromEnvironment([...self::PRODUCTION, ...self::MAILJET, 'MAIL_FROM_EMAIL' => 'not-an-email'])->mailer());
+        self::assertInstanceOf(MailjetMailer::class, AppSettings::fromEnvironment([...self::PRODUCTION, ...self::MAILJET])->mailer());
+    }
+
+    public function testProductionNeverWritesMailToFiles(): void
+    {
+        self::assertNull(AppSettings::fromEnvironment([...self::PRODUCTION, 'MAIL_TRANSPORT' => 'file'])->mailer());
+        self::assertNull(AppSettings::fromEnvironment([...self::PRODUCTION, ...self::MAILJET, 'MAIL_TRANSPORT' => 'file'])->mailer());
+    }
+
+    #[DataProvider('nonProductionEnvironments')]
+    public function testOutsideProductionMailGoesToFilesByDefault(string $environment): void
+    {
+        self::assertInstanceOf(FileMailer::class, AppSettings::fromEnvironment(['APP_ENV' => $environment])->mailer());
+    }
+
+    public function testMailIpLimitDefaultsByEnvironmentAndIgnoresUnusableValues(): void
+    {
+        self::assertSame(10, AppSettings::fromEnvironment(self::PRODUCTION)->mailHourlyLimitPerIp);
+        self::assertSame(1000, AppSettings::fromEnvironment(['APP_ENV' => 'testing'])->mailHourlyLimitPerIp);
+        self::assertSame(25, AppSettings::fromEnvironment([...self::PRODUCTION, 'MAIL_IP_HOURLY_LIMIT' => '25'])->mailHourlyLimitPerIp);
+        foreach (['0', '-3', 'abc', '1.5', ''] as $unusable) {
+            self::assertSame(10, AppSettings::fromEnvironment([...self::PRODUCTION, 'MAIL_IP_HOURLY_LIMIT' => $unusable])->mailHourlyLimitPerIp, "'{$unusable}'");
+        }
     }
 }

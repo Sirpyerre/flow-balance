@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { selectReportMonth } from './helpers/select-report-month';
+import { createAccount } from './helpers/account-mail';
 
 async function register(page: Page) {
   await page.goto('/register');
@@ -8,7 +9,7 @@ async function register(page: Page) {
   await page.getByLabel('Correo electrónico').fill(`balance-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('Balance-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Balance-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await expect(page.getByRole('heading', { name: 'Tablero' })).toBeVisible();
 }
 

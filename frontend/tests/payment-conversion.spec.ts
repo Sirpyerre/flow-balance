@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { selectReportMonth } from './helpers/select-report-month';
+import { createAccount } from './helpers/account-mail';
 
 test('converts USD, corrects currency and exports the selected month', async ({ page, baseURL }) => {
   await page.goto('/register');
@@ -9,7 +10,7 @@ test('converts USD, corrects currency and exports the selected month', async ({ 
   await page.getByLabel('Correo electrónico').fill(`currency-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('Currency-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Currency-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await expect(page.getByRole('heading', { name: 'Tablero' })).toBeVisible();
 
   async function write(path: string, data: object) {

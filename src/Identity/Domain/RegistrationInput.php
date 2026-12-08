@@ -24,7 +24,7 @@ final readonly class RegistrationInput
         if (!self::validEmail($this->email)) {
             $errors['email'] = 'Ingresa un correo válido';
         }
-        if (!self::hasLength($this->password, 12, 128)) {
+        if (!self::validPassword($this->password)) {
             $errors['password'] = 'Usa una contraseña de 12 a 128 caracteres';
         }
         if ($string('passwordConfirmation') === '' || $this->password !== $string('passwordConfirmation')) {
@@ -36,6 +36,12 @@ final readonly class RegistrationInput
     public static function validEmail(string $email): bool
     {
         return self::hasLength($email, 1, 254) && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+    }
+
+    /** The one password rule, shared by registration and password reset. */
+    public static function validPassword(string $password): bool
+    {
+        return self::hasLength($password, 12, 128);
     }
 
     private static function hasLength(string $value, int $minimum, int $maximum): bool

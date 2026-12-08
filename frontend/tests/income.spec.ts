@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { selectReportMonth } from './helpers/select-report-month';
+import { createAccount } from './helpers/account-mail';
 
 test('registers a project, records income and charges, and opens the monthly report on mobile', async ({ page, context, baseURL }) => {
   const origin = new URL(baseURL ?? 'https://flow-balance.test').origin;
@@ -9,7 +10,7 @@ test('registers a project, records income and charges, and opens the monthly rep
   await page.getByLabel('Correo electrónico').fill(`income-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('Income-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Income-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await page.getByRole('link', { name: 'Crear mi primer proyecto' }).click();
   await page.getByRole('button', { name: 'Crear cliente' }).click();
   await page.getByLabel('Nombre del cliente').fill('Estudio Norte');
@@ -137,7 +138,7 @@ test('shows agreed, additional, and historical payment counts on desktop', async
   await page.getByLabel('Correo electrónico').fill(`payment-summary-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('Income-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Income-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await expect(page.getByRole('heading', { name: 'Tablero' })).toBeVisible();
   let count = 2;
   let agreed: number | null = 4;

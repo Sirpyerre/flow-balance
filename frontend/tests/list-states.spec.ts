@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { createAccount } from './helpers/account-mail';
 
 test('private lists show empty and recoverable error states', async ({ page }) => {
   await page.goto('/register');
@@ -7,7 +8,7 @@ test('private lists show empty and recoverable error states', async ({ page }) =
   await page.getByLabel('Correo electrónico').fill(`states-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('States-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('States-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await expect(page.getByRole('heading', { name: 'Tablero' })).toBeVisible();
 
   await page.goto('/clients');
@@ -31,7 +32,7 @@ test('lists keep long names and large amounts inside 360 px with actions visible
   await page.getByLabel('Correo electrónico').fill(`long-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('Long-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Long-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await expect(page.getByRole('heading', { name: 'Tablero' })).toBeVisible();
 
   async function write(path: string, data: object) {

@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use FlowBalance\Shared\Mail\Outbox;
 use Laminas\Diactoros\ServerRequest;
 use Laminas\Diactoros\Stream;
 use Mezzio\Application;
 use Mezzio\MiddlewareFactory;
+
+require_once __DIR__ . '/MailBox.php';
 
 /** Drives the real Mezzio application in process, the way the integration tests do. */
 final class AppClient
@@ -24,8 +27,27 @@ final class AppClient
         return new self($app);
     }
 
-    /** @return array{0: int, 1: mixed, 2: string, 3: string} status, body, session cookie, Cache-Control */
+    /**
+     * A ready account: registers, follows the mailed confirmation link and logs in, as a person would.
+     * The result is the login's: status 200, {user, session} and the session cookie. A failed step is returned as is.
+     *
+     * @return array{0: int, 1: mixed, 2: string, 3: string} status, body, session cookie, Cache-Control
+     */
     public function register(string $name, string $email, string $password): array
+    {
+        $signUp = $this->signUp($name, $email, $password);
+        if ($signUp[0] !== 201) {
+            return $signUp;
+        }
+        $confirmed = $this->write('/api/auth/email-verification', ['token' => MailBox::token($email, '/verify-email')]);
+        if ($confirmed[0] !== 200) {
+            return $confirmed;
+        }
+        return $this->write('/api/auth/login', ['email' => $email, 'password' => $password]);
+    }
+
+    /** Only the registration request: 201 and an unconfirmed account, no session. */
+    public function signUp(string $name, string $email, string $password): array
     {
         return $this->write('/api/auth/register', [
             'name' => $name, 'email' => $email, 'password' => $password, 'passwordConfirmation' => $password,
@@ -71,6 +93,7 @@ final class AppClient
             $request = $request->withHeader('Idempotency-Key', $key);
         }
         $response = $this->app->handle($request);
+        Outbox::flush(); // what public/index.php does once the response is out
         if (preg_match('/^__Host-flow_balance=([a-f0-9]{64});/', $response->getHeaderLine('Set-Cookie'), $match)) {
             $cookie = $match[1];
         }

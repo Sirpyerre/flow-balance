@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { createAccount } from './helpers/account-mail';
 
 // The API under test must run with ADMIN_EMAILS=$E2E_ADMIN_EMAIL (and a test database).
 const adminEmail = process.env.E2E_ADMIN_EMAIL;
@@ -10,7 +11,7 @@ async function register(page: Page, name: string, email: string) {
   await page.getByLabel('Correo electrónico').fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill('Admin-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Admin-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await expect(page.getByRole('heading', { name: 'Tablero' })).toBeVisible();
 }
 

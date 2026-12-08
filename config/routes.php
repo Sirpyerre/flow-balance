@@ -11,10 +11,15 @@ use FlowBalance\Finance\Http\PaymentCorrectionHandler;
 use FlowBalance\Finance\Http\PaymentListHandler;
 use FlowBalance\Finance\Http\ProjectBalanceReportHandler;
 use FlowBalance\Finance\Http\IncomeWriteHandler;
+use FlowBalance\Identity\Application\AccountAccess;
+use FlowBalance\Identity\Application\AccountEmails;
+use FlowBalance\Identity\Application\AccountTokens;
 use FlowBalance\Identity\Application\LoginUser;
+use FlowBalance\Identity\Application\MailThrottle;
 use FlowBalance\Identity\Application\RegisterUser;
 use FlowBalance\Identity\Domain\AdminPolicy;
 use FlowBalance\Identity\Domain\SessionPolicy;
+use FlowBalance\Identity\Http\AccountEmailHandler;
 use FlowBalance\Identity\Http\AuthRequestMiddleware;
 use FlowBalance\Identity\Http\LoginHandler;
 use FlowBalance\Identity\Http\LogoutHandler;
@@ -27,6 +32,7 @@ use FlowBalance\Shared\Configuration\InvalidConfiguration;
 use FlowBalance\Shared\Database\UnitOfWork;
 use FlowBalance\Shared\Http\ClientIpResolver;
 use FlowBalance\Shared\Http\HealthCheck;
+use FlowBalance\Shared\Mail\Outbox;
 use Laminas\Diactoros\Response\JsonResponse;
 use Mezzio\Application;
 use Mezzio\Csrf\SessionCsrfGuard;
@@ -50,15 +56,21 @@ return static function (Application $app): void {
                 $handler,
             ));
         } catch (InvalidConfiguration $error) {
+            Outbox::discard();
             error_log('Flow Balance configuration failure: ' . $error->getMessage());
             return new JsonResponse(['error' => [
                 'code' => 'configuration_unavailable', 'message' => 'Intenta de nuevo más tarde',
             ]], 503);
         } catch (PDOException $error) {
+            Outbox::discard();
             error_log('Flow Balance database failure: ' . $error->getCode());
             return new JsonResponse(['error' => [
                 'code' => 'persistence_unavailable', 'message' => 'Intenta de nuevo más tarde',
             ]], 503);
+        } catch (Throwable $error) {
+            // A rolled-back request must not mail the links it created (design D5).
+            Outbox::discard();
+            throw $error;
         }
     };
 
@@ -70,17 +82,44 @@ return static function (Application $app): void {
         return new JsonResponse(['csrfToken' => $guard->generateToken()]);
     }]);
 
-    $app->post('/api/auth/register', [$transaction, static function (ServerRequestInterface $request, RequestHandlerInterface $next) use ($settings) {
-        $origin = $settings()->origin;
-        $service = new RegisterUser(
-            $request->getAttribute(PDO::class),
-            $request->getAttribute(UnitOfWork::class),
-            new NativePasswordHasher(),
-        );
-        return (new AuthRequestMiddleware($origin))->process(
-            $request, new RegistrationHandler($service, new SystemClock()),
-        );
-    }]);
+    // Email confirmation and password recovery share their wiring; null when APP_SECRET is unusable.
+    $accountRoute = static function (callable $handler) use ($settings): callable {
+        return static function (ServerRequestInterface $request, RequestHandlerInterface $next) use ($settings, $handler) {
+            $current = $settings();
+            $secret = $current->secret();
+            if ($secret === null) {
+                return new JsonResponse(['error' => ['code' => 'configuration_unavailable', 'message' => 'Intenta de nuevo más tarde']], 503);
+            }
+            $database = $request->getAttribute(PDO::class);
+            $hasher = new NativePasswordHasher();
+            $access = new AccountAccess($database, new AccountTokens($database), new AccountEmails($current->origin),
+                $current->mailer(), $hasher);
+            $throttle = new MailThrottle($database, $secret, $current->mailHourlyLimitPerIp);
+            $clientIp = new ClientIpResolver($current->trustedProxyPeers, $current->proxyToken);
+            [$requireAnonymous, $inner] = $handler($request, $access, $throttle, $clientIp, $hasher);
+            return (new AuthRequestMiddleware($current->origin, requireAnonymous: $requireAnonymous))->process($request, $inner);
+        };
+    };
+
+    $app->post('/api/auth/register', [$transaction, $accountRoute(
+        static fn (ServerRequestInterface $request, AccountAccess $access, MailThrottle $throttle, ClientIpResolver $clientIp, NativePasswordHasher $hasher) => [true,
+            new RegistrationHandler(
+                new RegisterUser($request->getAttribute(PDO::class), $request->getAttribute(UnitOfWork::class), $hasher),
+                new SystemClock(), $access, $throttle, $clientIp,
+            )],
+    )]);
+    foreach ([
+        '/api/auth/email-verification' => AccountEmailHandler::CONFIRM_EMAIL,
+        '/api/auth/email-verification/resend' => AccountEmailHandler::RESEND_VERIFICATION,
+        '/api/auth/password-reset' => AccountEmailHandler::REQUEST_RESET,
+        '/api/auth/password-reset/confirm' => AccountEmailHandler::RESET_PASSWORD,
+    ] as $path => $operation) {
+        // Not anonymous-only: a link must work even in a browser that has a session open (design D7).
+        $app->post($path, [$transaction, $accountRoute(
+            static fn (ServerRequestInterface $request, AccountAccess $access, MailThrottle $throttle, ClientIpResolver $clientIp) => [false,
+                new AccountEmailHandler($operation, $access, new SystemClock(), $throttle, $clientIp)],
+        )]);
+    }
     $app->post('/api/auth/login', [$transaction, static function (ServerRequestInterface $request, RequestHandlerInterface $next) use ($settings) {
         $current = $settings();
         $secret = $current->secret();

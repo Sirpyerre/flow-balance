@@ -1,11 +1,16 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import AuthField from './AuthField';
-import { submitCredentials, type ApiError } from '../lib/auth-api';
+import ResendVerification from './ResendVerification';
+import { rateLimitMessage, submitCredentials, type ApiError } from '../lib/auth-api';
 
 export default function RegisterForm() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError>();
+  const [registeredEmail, setRegisteredEmail] = useState<string>();
+  const confirmation = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => { if (registeredEmail) confirmation.current?.focus(); }, [registeredEmail]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -16,10 +21,10 @@ export default function RegisterForm() {
     try {
       const result = await submitCredentials('/api/auth/register', form);
       if (result.ok) {
-        window.location.assign('/dashboard');
+        setRegisteredEmail(String(result.body.email ?? new FormData(form).get('email')));
         return;
       }
-      setError(result.error);
+      setError(rateLimitMessage(result) ? { message: rateLimitMessage(result) } : result.error);
       const firstField = Object.keys(result.error?.fields ?? {})[0];
       if (firstField) (form.elements.namedItem(firstField) as HTMLInputElement | null)?.focus();
     } catch {
@@ -27,6 +32,15 @@ export default function RegisterForm() {
     } finally {
       setPending(false);
     }
+  }
+
+  if (registeredEmail) {
+    return <div className="auth-confirmation">
+      <h2 ref={confirmation} tabIndex={-1}>Revisa tu correo</h2>
+      <p>Te enviamos un enlace a <strong>{registeredEmail}</strong> para confirmar tu cuenta. Vence en 24 horas.</p>
+      <p className="auth-hint">Si no lo ves en unos minutos, revisa la carpeta de spam o pide otro.</p>
+      <ResendVerification email={registeredEmail} />
+    </div>;
   }
 
   const fields = [

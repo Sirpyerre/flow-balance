@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { createAccount } from './helpers/account-mail';
 
 test('rejected fields are marked, explained and focused in project, payment and charge forms', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 360, height: 800 });
@@ -8,7 +9,7 @@ test('rejected fields are marked, explained and focused in project, payment and 
   await page.getByLabel('Correo electrónico').fill(`errors-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('Errors-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Errors-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await expect(page.getByRole('heading', { name: 'Tablero' })).toBeVisible();
 
   async function write(path: string, data: object) {

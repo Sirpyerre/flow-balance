@@ -29,15 +29,23 @@ final class ApiCharacterizationTest extends TestCase
         try {
             $recorder->section('auth');
             $anaEmail = "ana-{$suffix}@example.com";
-            $ana = $api->register('Ana', $anaEmail, $password);
-            $recorder->add('register ana', $ana);
+            $recorder->add('sign up ana', $api->signUp('Ana', $anaEmail, $password));
+            $recorder->add('login before confirming the email', $api->write('/api/auth/login', ['email' => $anaEmail, 'password' => $password]));
+            $anaToken = MailBox::token($anaEmail, '/verify-email');
+            $recorder->add('confirm the email with a malformed token', $api->write('/api/auth/email-verification', ['token' => 'no-es-un-token']));
+            $recorder->add('confirm the email', $api->write('/api/auth/email-verification', ['token' => $anaToken]));
+            $recorder->add('confirm the email with a spent link', $api->write('/api/auth/email-verification', ['token' => $anaToken]));
+            $recorder->add('resend to an unknown email', $api->write('/api/auth/email-verification/resend', ['email' => "nadie-{$suffix}@example.com"]));
+            $recorder->add('request a password reset with an invalid email', $api->write('/api/auth/password-reset', ['email' => 'no es correo']));
+            $ana = $api->write('/api/auth/login', ['email' => $anaEmail, 'password' => $password]);
+            $recorder->add('first login of ana', $ana);
             $users[] = $ana[1]['user']['id'];
             $recorder->add('register duplicate email in capitals', $api->register('Ana', strtoupper($anaEmail), $password));
             $recorder->add('register with mismatching confirmation', $api->write('/api/auth/register', [
                 'name' => 'Eva', 'email' => "eva-{$suffix}@example.com", 'password' => $password, 'passwordConfirmation' => 'otra',
             ]));
             $luis = $api->register('Luis', "luis-{$suffix}@example.com", $password);
-            $recorder->add('register luis', $luis);
+            $recorder->add('register, confirm and log in luis', $luis);
             $users[] = $luis[1]['user']['id'];
             $other = $luis[2];
 
@@ -156,7 +164,7 @@ final class ApiCharacterizationTest extends TestCase
         } finally {
             if ($users) {
                 $marks = implode(', ', array_fill(0, count($users), '?'));
-                foreach (['payment_revisions', 'payment_charges', 'payments', 'projects', 'clients', 'server_sessions'] as $table) {
+                foreach (['payment_revisions', 'payment_charges', 'payments', 'projects', 'clients', 'server_sessions', 'account_tokens'] as $table) {
                     $database->prepare("DELETE FROM {$table} WHERE user_id IN ({$marks})")->execute($users);
                 }
                 $database->prepare("DELETE FROM users WHERE id IN ({$marks})")->execute($users);

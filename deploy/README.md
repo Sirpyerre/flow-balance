@@ -157,6 +157,24 @@ sudo systemctl reload php8.3-fpm
 Comprobación: iniciar sesión con ese correo y abrir `/admin`; con otro usuario la ruta muestra «No encontrado».
 Quitar la variable y recargar cierra el acceso de inmediato.
 
+### Correo de la cuenta (Mailjet)
+
+El registro exige confirmar el correo y la recuperación de contraseña envía un enlace, así que la app necesita las llaves
+de Mailjet. Son secretos: viven solo en `shared/.env`, como `APP_SECRET`. El remitente es `no-reply@monoforms.com`
+(SPF y DKIM ya verificados en monoforms.com) con el nombre «Flow Balance». Agrégalas **antes** de desplegar la versión
+con confirmación de correo; sin ellas, registro, reenvío y recuperación responden 503 `mail_unavailable`, mientras el
+inicio de sesión y el resto de la API siguen funcionando. Comandos que ejecuta el usuario:
+
+```bash
+sudo -u flowdeploy nano /var/www/flowbalance/shared/.env   # MAILJET_API_KEY=…  MAILJET_API_SECRET=…
+sudo systemctl reload php8.3-fpm
+```
+
+La migración de ese despliegue marca como confirmadas todas las cuentas que ya existen. Comprobación: registrar una
+cuenta de prueba con un correo propio, recibir «Confirma tu correo en Flow Balance», abrir el enlace e iniciar sesión.
+Si el correo no llega, el error queda en el registro de PHP-FPM como `Flow Balance mail failure: …` (sin llaves ni
+enlaces). Los correos salen sin rastreo de clics ni aperturas para que Mailjet no reescriba los enlaces.
+
 ## 4. PHP-FPM y Nginx
 
 Comparten el proceso maestro con el blog. El playbook valida y recarga (las peticiones en curso terminan), pero hágalo

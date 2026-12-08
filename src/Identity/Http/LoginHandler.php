@@ -37,6 +37,10 @@ final readonly class LoginHandler implements RequestHandlerInterface
                 'message' => 'Demasiados intentos. Intenta de nuevo en 15 minutos']], 429,
                 ['Retry-After' => (string) $result['retryAfter']]);
         }
+        if (isset($result['unverified'])) {
+            return new JsonResponse(['error' => ['code' => 'email_not_verified',
+                'message' => 'Confirma tu correo para iniciar sesión. Revisa tu bandeja o pide un enlace nuevo.']], 403);
+        }
         if (!isset($result['user'])) {
             return new JsonResponse(['error' => ['code' => 'invalid_credentials',
                 'message' => 'El correo o la contraseña son incorrectos']], 401);

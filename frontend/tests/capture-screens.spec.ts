@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { createAccount } from './helpers/account-mail';
 
 // Opt-in walkthrough: CAPTURE_DIR=../docs/validation/screens/before npm run test:e2e -- tests/capture-screens.spec.ts
 const captureDir = process.env.CAPTURE_DIR;
@@ -55,7 +56,7 @@ test('captures key screens at 360 and 1080 px in both themes', async ({ page, ba
   await page.getByLabel('Correo electrónico').fill(`capture-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('Capture-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Capture-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await expect(page.getByRole('heading', { name: 'Tablero' })).toBeVisible();
 
   await shoot('dashboard-empty', '/dashboard');

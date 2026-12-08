@@ -29,7 +29,7 @@ final readonly class LoginUser
             return ['retryAfter' => (int) $state['blockedUntil'] - $now];
         }
         $userQuery = $this->database->prepare(
-            'SELECT CAST(id AS CHAR) AS id, name, email, password_hash FROM users WHERE email_normalized = ? FOR UPDATE'
+            'SELECT CAST(id AS CHAR) AS id, name, email, password_hash, email_verified_at FROM users WHERE email_normalized = ? FOR UPDATE'
         );
         $userQuery->execute([$normalized]);
         $user = $userQuery->fetch(PDO::FETCH_ASSOC);
@@ -41,7 +41,11 @@ final readonly class LoginUser
             }
             $this->database->prepare("UPDATE login_throttles SET failed_at = '[]', blocked_until = NULL,
                 updated_at = FROM_UNIXTIME(?) WHERE key_hash = ?")->execute([$now, $key]);
-            unset($user['password_hash']);
+            // The password was right, so the failures are cleared; the account just cannot be used yet.
+            if ($user['email_verified_at'] === null) {
+                return ['unverified' => true];
+            }
+            unset($user['password_hash'], $user['email_verified_at']);
             return ['user' => $user];
         }
         $failures = $state['blockedUntil'] === null ? json_decode($state['failures'], true, flags: JSON_THROW_ON_ERROR) : [];

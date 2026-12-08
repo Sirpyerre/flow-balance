@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { createAccount } from './helpers/account-mail';
 
 test('private shell marks the section, stacks the header and keeps content above the bottom bar', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
@@ -8,7 +9,7 @@ test('private shell marks the section, stacks the header and keeps content above
   await page.getByLabel('Correo electrónico').fill(`shell-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('Shell-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Shell-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await expect(page.getByRole('heading', { name: 'Tablero' })).toBeVisible();
 
   const navigation = page.getByRole('navigation', { name: 'Navegación privada' });

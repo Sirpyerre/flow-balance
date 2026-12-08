@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { createAccount } from './helpers/account-mail';
 
 // Touch-target floor from the ui-design-system spec: every visible button, select, text input and textarea is >= 44 px tall.
 const selector = 'button, select, textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]), a.button, a.btn';
@@ -30,7 +31,7 @@ test('visible controls are at least 44 px tall at 360 and 1080 px', async ({ pag
   await page.getByLabel('Correo electrónico').fill(`sizes-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('Sizes-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Sizes-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await expect(page.getByRole('heading', { name: 'Tablero' })).toBeVisible();
 
   for (const viewport of [{ width: 360, height: 800 }, { width: 1080, height: 900 }]) {

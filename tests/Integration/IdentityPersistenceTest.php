@@ -62,7 +62,12 @@ final class IdentityPersistenceTest extends TestCase
     {
         $input = new RegistrationInput(['name' => 'Ana', 'email' => $email, 'password' => self::PASSWORD, 'passwordConfirmation' => self::PASSWORD]);
         self::assertSame([], $input->errors);
-        return (new RegisterUser($this->database, new UnitOfWork($this->database), new NativePasswordHasher()))->register($input);
+        $user = (new RegisterUser($this->database, new UnitOfWork($this->database), new NativePasswordHasher()))->register($input);
+        // These tests are about credentials and throttling, so the address counts as confirmed.
+        if ($user !== null) {
+            $this->database->prepare('UPDATE users SET email_verified_at = CURRENT_TIMESTAMP(6) WHERE id = ?')->execute([$user['id']]);
+        }
+        return $user;
     }
 
     private function login(string $email, string $password = self::PASSWORD, string $ip = '203.0.113.7', ?int $now = null): array

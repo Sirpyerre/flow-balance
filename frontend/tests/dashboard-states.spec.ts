@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { createAccount } from './helpers/account-mail';
 
 test('dashboard shows the right empty, error and priority states', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 360, height: 800 });
@@ -8,7 +9,7 @@ test('dashboard shows the right empty, error and priority states', async ({ page
   await page.getByLabel('Correo electrónico').fill(`board-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('Board-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Board-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await expect(page.getByRole('heading', { name: 'Tablero' })).toBeVisible();
 
   // No data: the empty message is the only thing the payments panel says.

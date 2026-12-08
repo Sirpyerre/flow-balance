@@ -18,7 +18,7 @@ final class AdminPanelTest extends TestCase
         putenv('ADMIN_EMAILS');
         if ($this->database !== null && $this->ids !== []) {
             $marks = implode(',', array_fill(0, count($this->ids), '?'));
-            foreach (['payments', 'projects', 'clients', 'server_sessions'] as $table) {
+            foreach (['payments', 'projects', 'clients', 'server_sessions', 'account_tokens'] as $table) {
                 $this->database->prepare("DELETE FROM {$table} WHERE user_id IN ({$marks})")->execute($this->ids);
             }
             $this->database->prepare("DELETE FROM users WHERE id IN ({$marks})")->execute($this->ids);

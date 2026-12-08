@@ -5,11 +5,14 @@ declare(strict_types=1);
 use FlowBalance\Finance\Application\CreateClient;
 use FlowBalance\Finance\Application\CreateProject;
 use FlowBalance\Finance\Application\RecordPayment;
+use FlowBalance\Shared\Mail\Outbox;
 use Laminas\Diactoros\ServerRequest;
 use Laminas\Diactoros\Stream;
 use Mezzio\Application;
 use Mezzio\MiddlewareFactory;
 use PHPUnit\Framework\TestCase;
+
+require_once __DIR__ . '/../Support/MailBox.php';
 
 final class AccountAccessTest extends TestCase
 {
@@ -93,7 +96,7 @@ final class AccountAccessTest extends TestCase
         }
         [$independent] = $this->request($app, 'GET', '/api/auth/session', $loginCookie);
         self::assertSame(200, $independent);
-        foreach (['payments', 'projects', 'clients', 'server_sessions'] as $table) {
+        foreach (['payments', 'projects', 'clients', 'server_sessions', 'account_tokens'] as $table) {
             $database->prepare("DELETE FROM {$table} WHERE user_id IN (?, ?)")->execute([$ana, $luis]);
         }
         $database->prepare('DELETE FROM users WHERE id IN (?, ?)')->execute([$ana, $luis]);
@@ -215,7 +218,7 @@ final class AccountAccessTest extends TestCase
                 self::assertSame($project[$field], $updated[$field]);
             }
         } finally {
-            foreach (['payment_charges', 'payments', 'projects', 'clients', 'server_sessions'] as $table) {
+            foreach (['payment_charges', 'payments', 'projects', 'clients', 'server_sessions', 'account_tokens'] as $table) {
                 $database->prepare("DELETE FROM {$table} WHERE user_id IN (?, ?)")->execute([$ana, $luis]);
             }
             $database->prepare('DELETE FROM users WHERE id IN (?, ?)')->execute([$ana, $luis]);
@@ -421,7 +424,7 @@ final class AccountAccessTest extends TestCase
             if ($writer->inTransaction()) {
                 $writer->rollBack();
             }
-            foreach (['project_agreement_revisions', 'payment_charges', 'payments', 'projects', 'clients', 'server_sessions'] as $table) {
+            foreach (['project_agreement_revisions', 'payment_charges', 'payments', 'projects', 'clients', 'server_sessions', 'account_tokens'] as $table) {
                 $database->prepare("DELETE FROM {$table} WHERE user_id IN (?, ?)")->execute([$ana, $luis]);
             }
             $database->prepare('DELETE FROM users WHERE id IN (?, ?)')->execute([$ana, $luis]);
@@ -543,7 +546,7 @@ final class AccountAccessTest extends TestCase
             if ($database->inTransaction()) {
                 $database->rollBack();
             }
-            foreach (['payment_revisions', 'payment_charges', 'payments', 'projects', 'clients', 'server_sessions'] as $table) {
+            foreach (['payment_revisions', 'payment_charges', 'payments', 'projects', 'clients', 'server_sessions', 'account_tokens'] as $table) {
                 $database->prepare("DELETE FROM {$table} WHERE user_id IN (?, ?)")->execute([$ana, $luis]);
             }
             $database->prepare('DELETE FROM users WHERE id IN (?, ?)')->execute([$ana, $luis]);
@@ -658,7 +661,7 @@ final class AccountAccessTest extends TestCase
             self::assertSame(0, $summary['excludedUnconvertedProjectCount']);
             self::assertSame('3200.00', $summary['totalOutstandingBalance']);
         } finally {
-            foreach (['payment_revisions', 'payment_charges', 'payments', 'projects', 'clients', 'server_sessions'] as $table) {
+            foreach (['payment_revisions', 'payment_charges', 'payments', 'projects', 'clients', 'server_sessions', 'account_tokens'] as $table) {
                 $database->prepare("DELETE FROM {$table} WHERE user_id IN (?, ?)")->execute([$ana, $luis]);
             }
             $database->prepare('DELETE FROM users WHERE id IN (?, ?)')->execute([$ana, $luis]);
@@ -677,8 +680,12 @@ final class AccountAccessTest extends TestCase
 
     private function register(Application $app, string $name, string $email, string $password): array
     {
-        [$status, $body, $cookie] = $this->registerAttempt($app, $name, $email, $password);
+        [$status, $body] = $this->registerAttempt($app, $name, $email, $password);
         self::assertSame(201, $status, json_encode($body));
+        [$status, $body] = $this->write($app, '/api/auth/email-verification', ['token' => MailBox::token($email, '/verify-email')]);
+        self::assertSame(200, $status, json_encode($body));
+        [$status, $body, $cookie] = $this->write($app, '/api/auth/login', ['email' => $email, 'password' => $password]);
+        self::assertSame(200, $status, json_encode($body));
         return [$body['user']['id'], $cookie];
     }
 
@@ -756,6 +763,7 @@ final class AccountAccessTest extends TestCase
             $request = $request->withHeader('Idempotency-Key', $key);
         }
         $response = $app->handle($request);
+        Outbox::flush();
         if (preg_match('/^__Host-flow_balance=([a-f0-9]{64});/', $response->getHeaderLine('Set-Cookie'), $match)) {
             $cookie = $match[1];
         }

@@ -32,7 +32,7 @@ final class PaymentRoundingTest extends TestCase
     protected function tearDown(): void
     {
         if ($this->userId !== '') {
-            foreach (['payments', 'projects', 'clients', 'server_sessions'] as $table) {
+            foreach (['payments', 'projects', 'clients', 'server_sessions', 'account_tokens'] as $table) {
                 $this->database->prepare("DELETE FROM {$table} WHERE user_id = ?")->execute([$this->userId]);
             }
             $this->database->prepare('DELETE FROM users WHERE id = ?')->execute([$this->userId]);
@@ -73,7 +73,7 @@ final class PaymentRoundingTest extends TestCase
     {
         $api = AppClient::boot();
         $registered = $api->register('Ana', 'rounding-' . bin2hex(random_bytes(6)) . '@example.test', 'Una contraseña exacta');
-        self::assertSame(201, $registered[0], json_encode($registered[1]));
+        self::assertSame(200, $registered[0], json_encode($registered[1]));
         $this->userId = $registered[1]['user']['id'];
         $cookie = $registered[2];
         $client = (new CreateClient($this->database))->create($this->userId, 'Cliente');

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { createAccount } from './helpers/account-mail';
 
 test('edits, retries and removes a payment from a mobile viewport', async ({ page, baseURL }) => {
   await page.goto('/register');
@@ -7,7 +8,7 @@ test('edits, retries and removes a payment from a mobile viewport', async ({ pag
   await page.getByLabel('Correo electrónico').fill(`correction-${randomUUID()}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('Correction-test-password-2026!');
   await page.getByLabel('Confirma tu contraseña').fill('Correction-test-password-2026!');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await createAccount(page);
   await expect(page.getByRole('link', { name: 'Crear mi primer proyecto' })).toBeVisible();
   const origin = new URL(baseURL!).origin;
 

@@ -2,7 +2,7 @@
 import '@fontsource-variable/inter';
 import '../styles/theme.css';
 import PrivateNavigation from '../components/PrivateNavigation.astro';
-const privatePage = /^\/(dashboard|projects|clients|payments)(\/|$)/.test(Astro.url.pathname);
+const privatePage = /^\/(dashboard|projects|clients|payments|admin)(\/|$)/.test(Astro.url.pathname);
 const { title, description, publicPage = false, wide = false } = Astro.props;
 ---
 <!doctype html>

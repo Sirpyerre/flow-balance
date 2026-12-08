@@ -143,6 +143,20 @@ del playbook no imprime ningún valor.
 Equivalente manual: `sudo install -m 600 -o flowdeploy -g flowdeploy deploy/env.production.example
 /var/www/flowbalance/shared/.env` y completar `APP_ORIGIN`, `APP_SECRET` (`openssl rand -hex 32`) y `DB_PASSWORD`.
 
+### Panel de administración (`/admin`)
+
+El acceso se concede por correo, sin tocar la base: `ADMIN_EMAILS` en `shared/.env` es una lista separada por comas
+(mayúsculas y espacios no importan). Vacía o ausente, nadie entra y `/api/admin/*` responde 404. No es un secreto, pero
+sí configuración del servidor. Tras editarla, recargar PHP-FPM para que la lea (comando que ejecuta el usuario):
+
+```bash
+sudo -u flowdeploy nano /var/www/flowbalance/shared/.env   # ADMIN_EMAILS=tu@correo.com
+sudo systemctl reload php8.3-fpm
+```
+
+Comprobación: iniciar sesión con ese correo y abrir `/admin`; con otro usuario la ruta muestra «No encontrado».
+Quitar la variable y recargar cierra el acceso de inmediato.
+
 ## 4. PHP-FPM y Nginx
 
 Comparten el proceso maestro con el blog. El playbook valida y recarga (las peticiones en curso terminan), pero hágalo

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlowBalance\Shared\Configuration;
 
+use FlowBalance\Identity\Domain\EmailAddress;
+
 final readonly class AppSettings
 {
     private const DEVELOPMENT_ORIGIN = 'https://flow-balance.test';
@@ -15,6 +17,8 @@ final readonly class AppSettings
         private string $secret,
         public array $trustedProxyPeers,
         public string $proxyToken,
+        /** @var list<string> Normalized addresses allowed into the admin panel; empty means nobody. */
+        public array $adminEmails = [],
     ) {}
 
     public static function fromEnvironment(array $values): self
@@ -40,7 +44,15 @@ final readonly class AppSettings
             is_string($values[$secretKey] ?? null) ? $values[$secretKey] : '',
             array_map('trim', explode(',', is_string($values['TRUSTED_API_PROXY_PEERS'] ?? null) ? $values['TRUSTED_API_PROXY_PEERS'] : '')),
             is_string($values['CLIENT_IP_PROXY_TOKEN'] ?? null) ? $values['CLIENT_IP_PROXY_TOKEN'] : '',
+            self::adminEmails(is_string($values['ADMIN_EMAILS'] ?? null) ? $values['ADMIN_EMAILS'] : ''),
         );
+    }
+
+    /** @return list<string> */
+    private static function adminEmails(string $list): array
+    {
+        $emails = array_map(EmailAddress::normalize(...), explode(',', $list));
+        return array_values(array_unique(array_filter($emails, static fn (string $email): bool => $email !== '')));
     }
 
     /** The signing secret, or null when it is missing or too short to be safe. */

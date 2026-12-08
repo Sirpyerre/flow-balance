@@ -21,6 +21,14 @@ final class AppSettingsTest extends TestCase
         self::assertSame(self::SECRET, $settings->secret());
     }
 
+    public function testAdminEmailsAreNormalizedDeduplicatedAndEmptyByDefault(): void
+    {
+        self::assertSame([], AppSettings::fromEnvironment(self::PRODUCTION)->adminEmails);
+        self::assertSame([], AppSettings::fromEnvironment([...self::PRODUCTION, 'ADMIN_EMAILS' => ' , '])->adminEmails);
+        $settings = AppSettings::fromEnvironment([...self::PRODUCTION, 'ADMIN_EMAILS' => ' Ana@Ejemplo.com ,ana@ejemplo.com,b@x.mx']);
+        self::assertSame(['ana@ejemplo.com', 'b@x.mx'], $settings->adminEmails);
+    }
+
     public function testProductionRefusesToFallBackToTheDevelopmentOrigin(): void
     {
         $values = self::PRODUCTION;

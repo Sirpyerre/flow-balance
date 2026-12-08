@@ -7,13 +7,16 @@ use Mezzio\MiddlewareFactory;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Pins the whole API surface. The deployment change added exactly one route, GET /api/health; every other path and
+ * Pins the whole API surface. The deployment change added GET /api/health and the admin panel added GET /api/admin/users and
+ * /api/admin/metrics; every other path and
  * method existed before it. Adding, removing or renaming a route fails here until the list is changed on purpose.
  */
 final class RouteTableTest extends TestCase
 {
     private const EXPECTED = [
         'DELETE  /api/payments/{id}',
+        'GET     /api/admin/metrics',
+        'GET     /api/admin/users',
         'GET     /api/auth/csrf',
         'GET     /api/auth/session',
         'GET     /api/clients/{id}',

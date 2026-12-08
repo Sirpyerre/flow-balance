@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use FlowBalance\Admin\Http\AdminMetricsHandler;
+use FlowBalance\Admin\Http\AdminUsersHandler;
 use FlowBalance\Finance\Infrastructure\SqlAccountDataReader;
 use FlowBalance\Finance\Http\MonthlyReportHandler;
 use FlowBalance\Finance\Http\OwnedResourceHandler;
@@ -11,6 +13,7 @@ use FlowBalance\Finance\Http\ProjectBalanceReportHandler;
 use FlowBalance\Finance\Http\IncomeWriteHandler;
 use FlowBalance\Identity\Application\LoginUser;
 use FlowBalance\Identity\Application\RegisterUser;
+use FlowBalance\Identity\Domain\AdminPolicy;
 use FlowBalance\Identity\Domain\SessionPolicy;
 use FlowBalance\Identity\Http\AuthRequestMiddleware;
 use FlowBalance\Identity\Http\LoginHandler;
@@ -90,7 +93,7 @@ return static function (Application $app): void {
                 $current->proxyToken,
             )));
     }]);
-    $app->get('/api/auth/session', [$transaction, static function (ServerRequestInterface $request, RequestHandlerInterface $next) {
+    $app->get('/api/auth/session', [$transaction, static function (ServerRequestInterface $request, RequestHandlerInterface $next) use ($settings) {
         $session = $request->getAttribute(SessionInterface::class);
         $userId = $session->get('userId');
         if ($userId === null) {
@@ -101,7 +104,9 @@ return static function (Application $app): void {
         $query = $request->getAttribute(PDO::class)->prepare('SELECT CAST(id AS CHAR) AS id, name, email FROM users WHERE id = ?');
         $query->execute([$userId]);
         $authenticatedAt = $session->get('authenticatedAt');
-        return new JsonResponse(['user' => $query->fetch(PDO::FETCH_ASSOC), 'session' => [
+        $user = $query->fetch(PDO::FETCH_ASSOC);
+        $user['isAdmin'] = (new AdminPolicy($settings()->adminEmails))->isAdmin($user['email']);
+        return new JsonResponse(['user' => $user, 'session' => [
             'idleExpiresAt' => gmdate(DATE_ATOM, (new SessionPolicy())->idleDeadline($authenticatedAt, $session->get('lastActivityAt'))),
             'absoluteExpiresAt' => gmdate(DATE_ATOM, $authenticatedAt + SessionPolicy::ABSOLUTE_SECONDS),
         ]]);
@@ -134,6 +139,18 @@ return static function (Application $app): void {
             return new JsonResponse($reader->read($userId, $month));
         },
     ]);
+    // 404 (not 403) for everyone else: the admin routes must not reveal that they exist.
+    $admin = static function (ServerRequestInterface $request, RequestHandlerInterface $next) use ($settings) {
+        $query = $request->getAttribute(PDO::class)->prepare('SELECT email FROM users WHERE id = ?');
+        $query->execute([$request->getAttribute(SessionInterface::class)->get('userId')]);
+        $email = $query->fetchColumn();
+        if (!is_string($email) || !(new AdminPolicy($settings()->adminEmails))->isAdmin($email)) {
+            return new JsonResponse(['error' => ['code' => 'not_found', 'message' => 'No encontrado']], 404);
+        }
+        return $next->handle($request);
+    };
+    $app->get('/api/admin/users', [$transaction, $private, $admin, new AdminUsersHandler()]);
+    $app->get('/api/admin/metrics', [$transaction, $private, $admin, new AdminMetricsHandler()]);
     $app->post('/api/auth/logout', [$transaction, $private,
         static function (ServerRequestInterface $request, RequestHandlerInterface $next) use ($settings) {
             $origin = $settings()->origin;

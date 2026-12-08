@@ -17,3 +17,8 @@ const links = [
   </div>
   <div class="private-theme"><ThemeSelector /></div>
 </nav>
+<script>
+  import { showAdminLinkForAdmins } from '../lib/admin-link';
+  void showAdminLinkForAdmins();
+  addEventListener('pageshow', (event) => { if (event.persisted) void showAdminLinkForAdmins(); });
+</script>
